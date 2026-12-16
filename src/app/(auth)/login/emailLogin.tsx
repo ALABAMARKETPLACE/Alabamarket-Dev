@@ -37,10 +37,15 @@ function EmailLogin() {
         navigation.replace("/auth");
       } else {
         setIsLoading(false);
-        // Always show "Invalid email or password" for failed login
-        notificationApi.error({
-          message: "Invalid email or password",
-        });
+        // result.error carries the message authorize() threw — a timeout or an
+        // unreachable server reads as such instead of as a wrong password.
+        // "CredentialsSignin" is next-auth's own generic code, which it uses
+        // when no message was supplied.
+        const reason =
+          result?.error && result.error !== "CredentialsSignin"
+            ? result.error
+            : "Invalid email or password";
+        notificationApi.error({ message: reason });
       }
     } catch (err) {
       setIsLoading(false);

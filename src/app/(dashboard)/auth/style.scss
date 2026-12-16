@@ -382,33 +382,20 @@ $transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
 // =============================================================================
 // SIDEBAR
 // =============================================================================
+// The sidebar is a flex column with exactly ONE scroll container: the nav list
+// (.dashboard-SideBarBox1). The shell itself must not scroll, or the pinned
+// footer scrolls away with it.
 .dashboard-SideBar {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   height: 100%;
+  min-height: 0;
   border-right: 1px solid $border-color;
   background-color: $bg-color-sidebar;
-  padding: $space-lg 0 $space-2xl;
+  padding: $space-md 0 0;
   color: $text-color-primary;
-  overflow-y: auto;
-  overflow-x: hidden;
-
-  &::-webkit-scrollbar {
-    width: 3px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: $border-color;
-    border-radius: $radius-sm;
-
-    &:hover {
-      background: darken($border-color, 10%);
-    }
-  }
+  overflow: hidden;
 }
 
 .dashboard-SideBarContainer {
@@ -422,7 +409,16 @@ $transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
   top: 0;
   z-index: 999;
   border-right: 1px solid $border-color;
-  overflow-y: auto;
+  overflow: hidden;
+
+  // antd injects this wrapper between the Sider and our markup; without an
+  // explicit flex column here the height chain breaks and nothing scrolls.
+  .ant-layout-sider-children {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
 
   @media (max-width: 768px) {
     width: 280px;
@@ -439,36 +435,229 @@ $transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .dashboard-SideBarBox1 {
-  flex: 1;
+  flex: 1 1 auto;
+  // Without this a flex item's automatic minimum size is its content height,
+  // so it grows past the container instead of scrolling. This is the fix.
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 0 $space-md;
+  overscroll-behavior: contain;
+  padding: 0 $space-md $space-md;
+  scrollbar-width: thin;
+  scrollbar-color: $border-color transparent;
 
   &::-webkit-scrollbar {
-    width: 4px;
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
   }
 
   &::-webkit-scrollbar-thumb {
-    background: $border-color;
+    background: transparent;
     border-radius: $radius-sm;
+  }
+
+  // Keep the scrollbar out of the way until the user is actually in the nav
+  &:hover::-webkit-scrollbar-thumb {
+    background: #d1d5db;
   }
 }
 
-.dashboard-SideBarDevider {
-  padding: $space-xl $space-xl $space-xs;
+// Pinned below the scrolling nav — Settings and Logout are always one click away
+.dashboard-SideBarFooter {
+  flex: 0 0 auto;
+  padding: $space-sm $space-md calc(#{$space-md} + env(safe-area-inset-bottom));
+  border-top: 1px solid $border-color;
+  background: $bg-color-sidebar;
+}
+
+// ── Collapsible nav groups ───────────────────────────────────────────────────
+// Each section header is a real <button> that opens and closes its group, so
+// a long nav collapses to a handful of rows. Replaces the old static
+// .dashboard-SideBarDevider label.
+.dashboard-SideBarGroup {
+  margin-top: $space-md;
+
+  &:first-child {
+    margin-top: $space-xs;
+  }
+}
+
+.dashboard-SideBarGroupToggle {
+  display: flex;
+  align-items: center;
+  gap: $space-md;
+  width: calc(100% - (#{$space-sm} * 2));
+  margin: 0 $space-sm $space-xs;
+  padding: 9px $space-md;
+  background: none;
+  border: none;
+  border-radius: $radius-md;
+  cursor: pointer;
   color: $text-color-tertiary;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.07em;
   font-family: vars.$SemiBold;
-  margin-top: $space-md;
+  transition: all $transition-fast;
+
+  &:hover {
+    background-color: $bg-color-main;
+    color: $text-color-secondary;
+
+    .dashboard-SideBarGroupIcon {
+      color: $primary-color;
+      border-color: rgba($primary-color, 0.25);
+      background: rgba($primary-color, 0.08);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba($primary-color, 0.5);
+    outline-offset: -2px;
+  }
+
+  // The group holding the current page is worth finding at a glance.
+  &.holds-active {
+    color: $text-color-primary;
+
+    .dashboard-SideBarGroupIcon {
+      color: $primary-color;
+      border-color: rgba($primary-color, 0.3);
+      background: rgba($primary-color, 0.1);
+    }
+  }
+}
+
+// A small tile rather than a bare glyph, so the header reads as a row of its
+// own instead of a floating label.
+.dashboard-SideBarGroupIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: $radius-sm;
+  border: 1px solid $border-color;
+  background: #fff;
+  color: $text-color-tertiary;
+  transition: all $transition-fast;
+
+  svg {
+    font-size: 14px;
+  }
+}
+
+.dashboard-SideBarGroupLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// How many links are hidden inside a collapsed group.
+.dashboard-SideBarGroupCount {
+  flex-shrink: 0;
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 9px;
+  background: $bg-color-main;
+  border: 1px solid $border-color;
+  color: $text-color-tertiary;
+  font-size: 9.5px;
+  line-height: 15px;
+  text-align: center;
+  letter-spacing: 0;
+}
+
+// Marks a collapsed group that holds the current page.
+.dashboard-SideBarGroupDot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: $primary-color;
+  box-shadow: 0 0 0 3px rgba($primary-color, 0.15);
+}
+
+.dashboard-SideBarGroupChevron {
+  flex-shrink: 0;
+  font-size: 12px;
+  opacity: 0.45;
+  transition: transform $transition-fast, opacity $transition-fast;
+
+  .dashboard-SideBarGroup.open & {
+    transform: rotate(180deg);
+    opacity: 0.7;
+  }
+}
+
+.dashboard-SideBarGroupPanel {
+  // A hairline rail ties the links to their header, so the nesting is legible
+  // without indenting far enough to waste the width.
+  position: relative;
+  margin-left: calc(#{$space-sm} + 13px);
+  padding-left: $space-sm;
+  border-left: 1px solid $border-color;
+
+  // The `hidden` attribute keeps collapsed links out of the tab order and off
+  // the accessibility tree. A max-height transition would leave them
+  // focusable while invisible, so the reveal is animated instead.
+  &[hidden] {
+    display: none;
+  }
+
+  &:not([hidden]) {
+    animation: sidebar-group-reveal $transition-base ease;
+  }
+
+  .dashboard-SideBarItem {
+    width: calc(100% - #{$space-sm});
+    margin: 1px 0 1px $space-xs;
+    padding: 8px $space-md;
+    font-size: 13px;
+  }
+}
+
+@keyframes sidebar-group-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-SideBarGroupPanel:not([hidden]) {
+    animation: none;
+  }
+
+  .dashboard-SideBarGroupChevron {
+    transition: none;
+  }
 }
 
 .dashboard-SideBarItem {
   display: flex;
   align-items: center;
   gap: $space-md;
+  // These rows are <button>s now (they act, they don't link) — clear the
+  // user-agent control styling before the real styles below.
+  width: calc(100% - (#{$space-sm} * 2));
+  appearance: none;
+  background: none;
+  border: none;
+  text-align: left;
   padding: 10px $space-lg;
   margin: 1px $space-sm;
   border-radius: $radius-md;
@@ -493,6 +682,11 @@ $transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
     }
   }
 
+  &:focus-visible {
+    outline: 2px solid rgba($primary-color, 0.5);
+    outline-offset: -2px;
+  }
+
   &.active {
     background: linear-gradient(
       135deg,
@@ -515,6 +709,26 @@ $transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
   &.active svg {
     opacity: 1;
     color: $primary-color;
+  }
+}
+
+.dashboard-SideBarItem--danger {
+  color: $danger-color;
+
+  svg {
+    color: $danger-color;
+    opacity: 0.9;
+  }
+
+  &:hover {
+    background-color: rgba($danger-color, 0.08);
+    color: $danger-color;
+    border-left-color: rgba($danger-color, 0.4);
+
+    svg {
+      color: $danger-color;
+      opacity: 1;
+    }
   }
 }
 
@@ -1829,6 +2043,121 @@ $transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
       > tr:last-child > td {
         border-bottom: none;
       }
+    }
+  }
+}
+
+// =============================================================================
+// DASHBOARD TABLES - APPLIED TO EVERY ADMIN TABLE
+// =============================================================================
+// Only 16 of 49 admin tables opted into `.dashboard-table`, so most pages
+// rendered bare Ant Design and looked unrelated to the rest of the dashboard.
+// Scoping to .dashboard-Layout gives every table the same treatment without
+// each page having to remember a class name.
+.dashboard-Layout {
+  .ant-table-wrapper {
+    background-color: #fff;
+    border: 1px solid $border-color;
+    border-radius: $radius-lg;
+    overflow: hidden;
+    box-shadow: $shadow-xs;
+  }
+
+  .ant-table {
+    background: transparent;
+    font-size: 13.5px;
+  }
+
+  // Header: quiet, uppercase, and clearly separated from the body
+  .ant-table-thead > tr > th {
+    background-color: #f9fafb !important;
+    color: $text-color-secondary;
+    font-family: vars.$SemiBold;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    padding: $space-md $space-lg !important;
+    border-bottom: 1px solid $border-color !important;
+
+    // antd's vertical divider between header cells adds noise at this density
+    &::before {
+      display: none !important;
+    }
+  }
+
+  .ant-table-tbody > tr > td {
+    padding: $space-md $space-lg !important;
+    border-bottom: 1px solid $border-color-light;
+    color: $text-color-primary;
+    vertical-align: middle;
+  }
+
+  .ant-table-tbody > tr:last-child > td {
+    border-bottom: none;
+  }
+
+  // Rows are clickable on most of these pages — make that legible
+  .ant-table-tbody > tr.ant-table-row {
+    transition: background-color $transition-fast;
+
+    &:hover > td {
+      background-color: rgba($primary-color, 0.04) !important;
+    }
+  }
+
+  .ant-table-tbody > tr.ant-table-row-selected > td {
+    background-color: rgba($primary-color, 0.06) !important;
+  }
+
+  // Pagination sits inside the table card rather than floating under it
+  .ant-table-wrapper .ant-pagination {
+    margin: 0 !important;
+    padding: $space-md $space-lg;
+    border-top: 1px solid $border-color;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: $space-sm;
+
+    .ant-pagination-total-text {
+      margin-right: auto;
+      color: $text-color-secondary;
+      font-size: 12.5px;
+    }
+  }
+
+  .ant-table-placeholder {
+    > td {
+      border-bottom: none !important;
+    }
+
+    &:hover > td {
+      background: #fff !important;
+    }
+  }
+
+  // Horizontal scroll shadow, so a cut-off table reads as scrollable
+  .ant-table-content,
+  .ant-table-body {
+    scrollbar-width: thin;
+
+    &::-webkit-scrollbar {
+      height: 8px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: #d1d5db;
+      border-radius: $radius-sm;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .ant-table-thead > tr > th,
+    .ant-table-tbody > tr > td {
+      padding: $space-sm $space-md !important;
     }
   }
 }
