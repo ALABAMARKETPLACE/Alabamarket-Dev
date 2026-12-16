@@ -122,8 +122,13 @@ function PhoneLogin() {
         );
         navigation.replace("/auth");
       } else {
+        // Surface what authorize() threw — a wrong code, a timeout, or an
+        // unreachable server each read as themselves.
         notificationApi.error({
-          message: "Phone login failed. Please try again.",
+          message:
+            result?.error && result.error !== "CredentialsSignin"
+              ? result.error
+              : "Phone login failed. Please try again.",
         });
       }
     } catch (err) {

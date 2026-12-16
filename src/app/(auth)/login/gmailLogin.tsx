@@ -38,8 +38,13 @@ function GmailLogin(props: any) {
         );
         navigation.replace("/auth");
       } else {
+        // Surface what authorize() threw, so a timeout or an unreachable
+        // server is not reported as a failed Google sign-in.
         notificationApi.error({
-          message: "Google login failed. Please try again.",
+          message:
+            result?.error && result.error !== "CredentialsSignin"
+              ? result.error
+              : "Google login failed. Please try again.",
         });
       }
     } catch (err) {

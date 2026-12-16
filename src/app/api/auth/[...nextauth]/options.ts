@@ -2,21 +2,11 @@ import axios from "axios";
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import API from "@/config/API";
-
-// Store error messages globally (in memory, cleared after retrieval)
-const errorMessages: { [key: string]: string } = {};
-
-export const getAndClearLoginError = (key: string): string | null => {
-  const message = errorMessages[key];
-  if (message) delete errorMessages[key];
-  return message || null;
-};
-
-export const setLoginError = (message: string): string => {
-  const key = `error_${Date.now()}_${Math.random()}`;
-  errorMessages[key] = message;
-  return key;
-};
+import {
+  LOGIN_TIMEOUT_MS,
+  backendMessage,
+  describeTransportFailure,
+} from "@/util/loginErrors";
 
 export const options: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET as string,
@@ -66,18 +56,23 @@ export const options: NextAuthOptions = {
 
           const response = await axios.post(loginUrl, loginData, {
             headers: { "Content-Type": "application/json" },
-            timeout: 60000, // 60 second timeout
+            timeout: LOGIN_TIMEOUT_MS,
           });
           console.log("Login response:", response.data);
           return response.data;
         } catch (error: any) {
           console.error("NextAuth Login Error:", error.message);
           console.error("Error details:", error?.response?.data);
-          const errorMessage =
-            error?.response?.data?.message || "Invalid email or password";
-          // Return null to trigger auth failure, and store error message for retrieval
-          setLoginError(errorMessage);
-          return null;
+          // Throwing (rather than returning null) is what carries the message
+          // to the client: next-auth puts a thrown error's message in the
+          // error param, while null collapses to a bare "CredentialsSignin".
+          //
+          // A refused 4xx stays deliberately generic. The backend distinguishes
+          // "no such user" from "wrong password", and relaying that would let
+          // anyone probe which addresses have accounts.
+          throw new Error(
+            describeTransportFailure(error) ?? "Invalid email or password",
+          );
         }
       },
     }),
@@ -99,10 +94,11 @@ export const options: NextAuthOptions = {
           );
           return response.data;
         } catch (error: any) {
-          const errorMessage =
-            error?.response?.data?.message || "Google login failed";
-          setLoginError(errorMessage);
-          return null;
+          throw new Error(
+            describeTransportFailure(error) ??
+              backendMessage(error) ??
+              "Google login failed",
+          );
         }
       },
     }),
@@ -128,10 +124,14 @@ export const options: NextAuthOptions = {
           );
           return response.data;
         } catch (error: any) {
-          const errorMessage =
-            error?.response?.data?.message || "Phone login failed";
-          setLoginError(errorMessage);
-          return null;
+          // A 4xx here is usually a wrong or expired code, which is worth
+          // relaying — it is not an account-enumeration risk the way an
+          // email/password refusal is.
+          throw new Error(
+            describeTransportFailure(error) ??
+              backendMessage(error) ??
+              "Phone login failed",
+          );
         }
       },
     }),
