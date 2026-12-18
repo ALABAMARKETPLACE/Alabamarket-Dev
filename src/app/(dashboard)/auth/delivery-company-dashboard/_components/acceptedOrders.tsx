@@ -40,13 +40,6 @@ function AcceptedOrders({ companyId }: Props) {
       render: (value) => `$${value?.toFixed(2) || "0.00"}`,
     },
     {
-      title: "Order OTP",
-      dataIndex: "order_otp",
-      key: "order_otp",
-      width: 120,
-      render: (otp) => otp || "-",
-    },
-    {
       title: "Pickup Code",
       dataIndex: "pickup_code",
       key: "pickup_code",

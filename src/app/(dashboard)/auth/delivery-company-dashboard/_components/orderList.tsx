@@ -64,13 +64,6 @@ function OrderList({ companyId }: Props) {
       render: (value) => `$${value?.toFixed(2) || "0.00"}`,
     },
     {
-      title: "Order OTP",
-      dataIndex: "order_otp",
-      key: "order_otp",
-      width: 100,
-      render: (otp) => otp ? <Text code>{otp}</Text> : "-",
-    },
-    {
       title: "Pickup Code",
       dataIndex: "pickup_code",
       key: "pickup_code",

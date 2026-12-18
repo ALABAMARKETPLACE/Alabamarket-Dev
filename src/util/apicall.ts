@@ -560,9 +560,11 @@ const VIDEO_UPLOAD = async (file: File) => {
     const formData = new FormData();
     formData.append("file", file);
 
+    const token: string = (store.getState() as AuthState)?.Auth?.token ?? " ";
     const response = await fetch(`${API.BASE_URL}${API.VIDEO_UPLOAD}`, {
       method: "POST",
       body: formData,
+      headers: { Authorization: `Bearer ${token}` },
     });
 
     message.destroy("video-upload");
