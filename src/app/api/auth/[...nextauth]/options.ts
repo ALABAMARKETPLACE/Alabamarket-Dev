@@ -8,6 +8,20 @@ import {
   describeTransportFailure,
 } from "@/util/loginErrors";
 
+// The only session values the browser is allowed to change.
+const EDITABLE_PROFILE_FIELDS = [
+  "email",
+  "mail_verify",
+  "first_name",
+  "last_name",
+  "name",
+  "image",
+  "phone",
+  "countrycode",
+  "wishlist",
+  "notifications",
+];
+
 export const options: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET as string,
   pages: {
@@ -184,10 +198,16 @@ export const options: NextAuthOptions = {
         // token = user; // Save token to the JWT token
       }
       if (trigger === "update" && session) {
-        // Update user data in the token
+        // session.user comes from the browser: accept profile fields only, never
+        // the role, store or account ids.
+        const changes = Object.fromEntries(
+          Object.entries(session.user ?? {}).filter(([key]) =>
+            EDITABLE_PROFILE_FIELDS.includes(key),
+          ),
+        );
         token.user = {
           ...token.user,
-          ...session.user,
+          ...changes,
         };
       }
       return token;

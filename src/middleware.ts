@@ -13,6 +13,11 @@ const admin_only_routes = [
   "/auth/invoices",
   "/auth/users",
   "/auth/enquiry",
+  "/auth/manual-settlement",
+  "/auth/subaccount-approvals",
+  "/auth/delivery-partner-approvals",
+  "/auth/news",
+  "/auth/offers",
 ];
 
 // Routes that allow guest access (cart, checkout, checkout success)
