@@ -49,8 +49,6 @@ export const options: NextAuthOptions = {
       async authorize(credentials: any): Promise<any> {
         try {
           const loginUrl = API.BASE_URL + API.LOGIN_EMAIL;
-          console.log("NextAuth Login URL:", loginUrl);
-          console.log("Login credentials:", credentials);
 
           // Extract only required and optional fields for backend
           const loginData: any = {
@@ -66,13 +64,10 @@ export const options: NextAuthOptions = {
             loginData.seller_fcmtoken = credentials.seller_fcmtoken;
           }
 
-          console.log("Sending to backend:", loginData);
-
           const response = await axios.post(loginUrl, loginData, {
             headers: { "Content-Type": "application/json" },
             timeout: LOGIN_TIMEOUT_MS,
           });
-          console.log("Login response:", response.data);
           return response.data;
         } catch (error: any) {
           console.error("NextAuth Login Error:", error.message);
@@ -160,32 +155,16 @@ export const options: NextAuthOptions = {
     },
 
     async signIn({ user }: any) {
-      //checking if the user is deactivated or not
-      console.log("=== NEXTAUTH SIGNIN CALLBACK ===");
-      console.log("Full user object:", JSON.stringify(user, null, 2));
-      console.log("User keys:", Object.keys(user || {}));
-      console.log("User?.data:", JSON.stringify(user?.data, null, 2));
-      console.log("User?.data?.status:", user?.data?.status);
-      console.log("User?.status:", user?.status);
-      console.log("Type of user?.data?.status:", typeof user?.data?.status);
-
-      // Check multiple possible status locations
-      const status = user?.data?.status ?? user?.status;
-      console.log("Final status value:", status);
-      console.log("Is status truthy:", !!status);
-
+      // Check if the user is deactivated or not
       if (user?.data?.status) {
-        console.log("Sign in SUCCESS - user.data.status is truthy");
         return true;
       }
 
       // Fallback: check if user object exists and has data
       if (user?.data) {
-        console.log("Sign in SUCCESS - user.data exists, allowing login");
         return true;
       }
 
-      console.log("Sign in FAILED - no valid user data found");
       return false;
     },
 

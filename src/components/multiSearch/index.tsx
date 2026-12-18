@@ -4,6 +4,7 @@ import { MdArrowBack, MdOutlineArrowForward } from "react-icons/md";
 import React from "react";
 import "./style.scss";
 import { IoSpeedometerOutline } from "react-icons/io5";
+import { DELIVERY_ESTIMATE } from "@/config/delivery";
 import { useRouter } from "next/navigation";
 
 function MultiSearchProductList(props: any) {
@@ -51,7 +52,7 @@ function MultiSearchProductList(props: any) {
             <span className="msp-store-sub">
               {props?.data?.business_type}
               <span className="msp-delivery">
-                <IoSpeedometerOutline size={13} /> Delivery By 9AM
+                <IoSpeedometerOutline size={13} /> {DELIVERY_ESTIMATE}
               </span>
             </span>
           </div>

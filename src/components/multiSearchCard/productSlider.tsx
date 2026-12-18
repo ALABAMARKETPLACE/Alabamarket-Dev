@@ -4,6 +4,7 @@ import React from "react";
 import { Col, Row } from "react-bootstrap";
 import "./style.scss";
 import { IoSpeedometerOutline } from "react-icons/io5";
+import { DELIVERY_ESTIMATE } from "@/config/delivery";
 import ProductItem from "../productItem/page";
 import { useRouter } from "next/navigation";
 function MultiSearchProductList(props: any) {
@@ -53,7 +54,7 @@ function MultiSearchProductList(props: any) {
                 <div className="MultiSearchProductList-txt3">
                   {props?.data?.business_type} &nbsp;
                   <span className="MultiSearchProductList-txt4">
-                    <IoSpeedometerOutline /> &nbsp;Delivery By 9AM
+                    <IoSpeedometerOutline /> &nbsp;{DELIVERY_ESTIMATE}
                   </span>
                 </div>
               </div>
